@@ -105,7 +105,7 @@
 .es .phero{background:var(--eggshell)}
 .es .phero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:56px;align-items:center;padding-block:24px 64px}
 .es .phero--deep{background:var(--deep);color:var(--white)}
-.es .phero--deep h2{color:var(--white)!important}
+.es .phero--deep h1,.es .phero--deep h2{color:var(--white)!important}
 .es .phero--deep p{color:var(--on-dark)!important}
 .es .crumbs{font:400 13.5px/1.4 var(--f-display);color:var(--stone);display:flex;flex-wrap:wrap;gap:8px;padding-top:20px;grid-column:1/-1}
 .es .phero--deep .crumbs{color:#A9BAAF}

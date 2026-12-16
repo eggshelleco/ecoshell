@@ -1,5 +1,5 @@
 // Builds the public Ecoshell pages from site-src/ into static HTML at the repo root.
-// Usage: node site-src/build.mjs
+// Usage: node site-src/build.mjs   (SHOW_DRAFTS=1 node site-src/build.mjs keeps the yellow placeholders)
 // - content.js : page bodies (one render function per page id)
 // - menu.js    : the slide-out menu groups (left rail + phone menu)
 // - site.css   : stylesheet source; written to assets/css/site.css with every selector scoped under .es
@@ -7,6 +7,11 @@
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import {dirname, join, relative, posix} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {launchClean} from './launch.mjs';
+
+// Public builds hide draft placeholders; SHOW_DRAFTS=1 keeps them for copy review.
+const SHOW_DRAFTS = process.env.SHOW_DRAFTS === '1';
+const finish = (html, id) => rewrite(SHOW_DRAFTS ? html : launchClean(html), id);
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(SRC, '..');
@@ -237,7 +242,7 @@ ${SCRIPT(f)}
 </body>
 </html>
 `;
-  write(f, rewrite(html, id));
+  write(f, finish(html, id));
 }
 
 {
@@ -253,7 +258,7 @@ ${SCRIPT(f)}
 </body>
 </html>
 `;
-  write(f, rewrite(html, 'portal'));
+  write(f, finish(html, 'portal'));
 }
 
 // Old addresses forward to their new pages.

@@ -105,7 +105,7 @@ td .ph{white-space:nowrap}
 .phero{background:var(--eggshell)}
 .phero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:56px;align-items:center;padding-block:24px 64px}
 .phero--deep{background:var(--deep);color:var(--white)}
-.phero--deep h2{color:var(--white)!important}
+.phero--deep h1,.phero--deep h2{color:var(--white)!important}
 .phero--deep p{color:var(--on-dark)!important}
 .crumbs{font:400 13.5px/1.4 var(--f-display);color:var(--stone);display:flex;flex-wrap:wrap;gap:8px;padding-top:20px;grid-column:1/-1}
 .phero--deep .crumbs{color:#A9BAAF}
