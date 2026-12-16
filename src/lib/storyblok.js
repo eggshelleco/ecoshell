@@ -84,6 +84,14 @@ function tagged(res, source, status) {
   return out;
 }
 
+// The Company page shows the leadership team (site-defaults.json "team") after its first section,
+// until the Company story gets its own People block in Storyblok.
+function withTeam(slug, body) {
+  const blocks = body || [];
+  if (slug !== 'company/' || blocks.some((b) => b.component === 'people') || !DEFAULTS.team) return blocks;
+  return [...blocks.slice(0, 2), {component: 'people', ...DEFAULTS.team}, ...blocks.slice(2)];
+}
+
 function render(story, settings, path, draft, {articles = [], jobs = []} = {}) {
   const c = story.content;
   const kind = c.component;
@@ -91,7 +99,7 @@ function render(story, settings, path, draft, {articles = [], jobs = []} = {}) {
   const body = kind === 'product' ? renderProduct(c, story.slug, {draft})
     : kind === 'article' ? renderArticle(story, {draft, articles})
     : kind === 'job' ? renderJob(story, {draft})
-    : renderBlocks(c.body, {draft, data: {articles, jobs}});
+    : renderBlocks(withTeam(slug, c.body), {draft, data: {articles, jobs}});
   const name = kind === 'product' ? productTitle(c) : kind === 'article' ? articleTitle(c, story) : kind === 'job' ? jobTitle(c, story) : str(c.title) || story.name;
   const title = slug === 'home' ? `Ecoshell | ${name}` : `${name} | Ecoshell`;
   const description = kind === 'page' ? str(c.description) || `${name}: Ecoshell eggshell-derived materials for plastic reduction.` : str(c.summary);
