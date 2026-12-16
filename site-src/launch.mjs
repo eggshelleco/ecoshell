@@ -159,11 +159,90 @@ function cleanPending(root) {
   }
 }
 
+// Pages kept off the public site until their content and claims are ready (Kyle, 2026-12-16):
+// antibacterial and compostable platforms (no EPA registration / certificate yet) and the thin
+// company pages. Links to them are removed and the Worker answers them with the not-found page.
+export const HIDDEN_PAGE = /(^|\/)(antibacterial(-custom)?|shield|compostable|bioflex|bioform|bioshape|team|careers|collaboration|responsibility)(\.html)?\/?([?#].*)?$|(^|\/)careers\/[^?#]/;
+// Claims without data behind them yet.
+const UNPROVEN = /Stable cost against virgin resin|lower fees|SDS available|Safety data|antibacterial|compostable/i;
+const hrefOf = (n) => /\shref="([^"]*)"/.exec(n.attrs || '')?.[1];
+const idOf = (n) => /\sid="([^"]*)"/.exec(n.attrs || '')?.[1];
+
+function cleanHidden(root) {
+  const all = walk(root);
+  const byId = new Map(all.map((n) => [idOf(n), n]).filter(([k]) => k));
+  for (const a of all) {
+    if (!a.parent || a.tag !== 'a') continue;
+    const h = hrefOf(a);
+    if (!h || /^(https?:|mailto:|tel:)/.test(h) && !/ecoshell\.eco/.test(h) || !HIDDEN_PAGE.test(h.replace(/^https?:\/\/[^/]+/, ''))) continue;
+    // Remove the whole item that the link stands for.
+    let item = a;
+    for (let p = a; p && p.tag !== '#root'; p = p.parent) {
+      if (p.tag === 'li' || has(p, 'prow') || has(p, 'card') || has(p, 'slide')) { item = p; break; }
+      if (['section', 'main', 'nav', 'aside', 'header', 'footer', 'ul'].includes(p.tag)) break;
+    }
+    if (has(item, 'prow')) {
+      const sub = byId.get(/aria-controls="([^"]*)"/.exec(walk(item).map((k) => k.attrs || '').join(' '))?.[1]);
+      if (sub) remove(sub);
+    }
+    if (has(item, 'slide')) {
+      const dots = walk(root).filter((n) => n.tag === 'button' && /data-dot=/.test(n.attrs || ''));
+      if (dots.length) remove(dots[dots.length - 1]);
+    }
+    if (item.parent) remove(item);
+  }
+  // Menu headings left with no links under them.
+  for (const n of walk(root)) {
+    if (!n.parent || n.tag !== 'h6') continue;
+    const sibs = elKids(n.parent), next = sibs[sibs.indexOf(n) + 1];
+    if (!next || next.tag === 'h6') remove(n);
+  }
+  // Rail flyouts / footer columns / mobile sections left empty.
+  for (const n of walk(root)) if (n.parent && n.tag === 'ul' && !elKids(n).length) remove(n);
+}
+
+function cleanClaims(root) {
+  for (const n of walk(root)) {
+    if (!n.parent) continue;
+    if (has(n, 'badge') && UNPROVEN.test(textOf(n))) { remove(n); continue; }
+    if (['li', 'p'].includes(n.tag) && UNPROVEN.test(textOf(n))) remove(n);
+  }
+  // Privacy and Terms have no pages yet.
+  for (const n of walk(root)) if (n.parent && n.tag === 'nav' && /aria-label="Legal"/.test(n.attrs || '')) remove(n);
+}
+
+// Hidden pages and unproven claims only, for HTML whose links are final (the static build runs this
+// after its link rewrite; launchClean runs it too, for Storyblok pages).
+// Side panels left with only their label, and in-page links whose target is gone.
+function cleanLeftovers(root) {
+  for (const n of walk(root)) {
+    if (!n.parent) continue;
+    if (n.tag === 'a' && /SDS|TDS/.test(textOf(n))) { remove(n); continue; }
+    if (has(n, 'side') && !elKids(n).some((k) => !has(k, 'eyebrow'))) remove(n);
+  }
+  const ids = new Set(walk(root).map(idOf).filter(Boolean));
+  for (const a of walk(root)) {
+    const h = a.tag === 'a' && /^#(.+)/.exec(hrefOf(a) || '')?.[1];
+    if (h && a.parent && !ids.has(h)) remove(a);
+  }
+}
+
+export function launchHide(html) {
+  const root = parse(html);
+  cleanHidden(root);
+  cleanClaims(root);
+  cleanLeftovers(root);
+  return serialize(root);
+}
+
 export function launchClean(html) {
   // Inline placeholder spans become plain [text] so sentence-level clean-up sees them.
   html = html.replace(/<span class="ph">([^<]*)<\/span>/g, '$1');
   const root = parse(html);
   cleanPending(root);
+  cleanHidden(root);
+  cleanClaims(root);
+  cleanLeftovers(root);
   // Buttons and links with nowhere to go (e.g. "Buy retail", LinkedIn with no profile set).
   for (const n of walk(root)) if (n.parent && n.tag === 'a' && !/\s(href|data-go|data-[a-z-]+)=/.test(n.attrs || '')) remove(n);
   cleanNotes(root);

@@ -1,5 +1,6 @@
 import {json} from './lib/supabase.js';
 import {pageSlug, sitePage} from './lib/storyblok.js';
+import {HIDDEN_PAGE} from '../site-src/launch.mjs';
 import {enquiriesCreate} from './api/enquiries.js';
 import {adminOverview} from './api/adminOverview.js';
 import {adminProjectsUpdate} from './api/adminProjects.js';
@@ -98,6 +99,12 @@ export default {
       } catch (error) {
         return json({error: error.message}, {status: 500});
       }
+    }
+
+    // Pages held back from the public site answer as not found (the Storyblok editor can still open them).
+    if (HIDDEN_PAGE.test(url.pathname) && !url.searchParams.has('_storyblok')) {
+      const missing = new URL('/not-found', url);
+      return sitePage(new Request(missing, request), env, 'not-found-hidden');
     }
 
     const page = pageSlug(url);

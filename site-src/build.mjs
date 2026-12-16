@@ -7,7 +7,7 @@
 import {readFileSync, writeFileSync, mkdirSync} from 'node:fs';
 import {dirname, join, relative, posix} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {launchClean} from './launch.mjs';
+import {launchClean, launchHide, HIDDEN_PAGE} from './launch.mjs';
 
 // Public builds hide draft placeholders; SHOW_DRAFTS=1 keeps them for copy review.
 const SHOW_DRAFTS = process.env.SHOW_DRAFTS === '1';
@@ -18,7 +18,7 @@ const ANALYTICS_TOKEN = '';
 const NOINDEX = new Set(['portal']);
 // Cloudflare serves /page.html at /page, so canonical addresses drop the .html.
 const pageUrl = (id) => SITE_URL + '/' + FILE[id].replace(/(^|\/)index\.html$/, '$1').replace(/\.html$/, '');
-const finish = (html, id) => rewrite(SHOW_DRAFTS ? html : launchClean(html), id);
+const finish = (html, id) => (SHOW_DRAFTS ? rewrite(html, id) : launchHide(rewrite(launchClean(html), id)));
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(SRC, '..');
@@ -289,7 +289,7 @@ for (const [old, id] of Object.entries(MOVED)) {
 const today = new Date().toISOString().slice(0, 10);
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${Object.keys(P).filter((id) => !NOINDEX.has(id)).map((id) => `  <url><loc>${pageUrl(id)}</loc><lastmod>${today}</lastmod></url>`).join('\n')}
+${Object.keys(P).filter((id) => !NOINDEX.has(id) && (SHOW_DRAFTS || !HIDDEN_PAGE.test(pageUrl(id).replace(/^https?:\/\/[^/]+/, '')))).map((id) => `  <url><loc>${pageUrl(id)}</loc><lastmod>${today}</lastmod></url>`).join('\n')}
 </urlset>
 `);
 write('robots.txt', `User-agent: *
