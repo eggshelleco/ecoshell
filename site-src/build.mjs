@@ -11,6 +11,12 @@ import {launchClean} from './launch.mjs';
 
 // Public builds hide draft placeholders; SHOW_DRAFTS=1 keeps them for copy review.
 const SHOW_DRAFTS = process.env.SHOW_DRAFTS === '1';
+// Public address used for canonical links, link previews and the sitemap. Change when the custom domain is live.
+const SITE_URL = 'https://ecoshell.kyle-a-newell.workers.dev';
+// Cloudflare Web Analytics token (Cloudflare dashboard > Analytics & Logs > Web Analytics). Empty = no beacon.
+const ANALYTICS_TOKEN = '';
+const NOINDEX = new Set(['portal']);
+const pageUrl = (id) => SITE_URL + '/' + FILE[id].replace(/(^|\/)index\.html$/, '$1');
 const finish = (html, id) => rewrite(SHOW_DRAFTS ? html : launchClean(html), id);
 
 const SRC = dirname(fileURLToPath(import.meta.url));
@@ -147,10 +153,11 @@ const DESCRIPTIONS = {
   contact: 'Contact Ecoshell for sales, samples, co-development and press inquiries.',
   portal: 'Ecoshell client portal: track samples, pilots and documents.'
 };
-function head(cur, extraCss = '') {
+const subOf = (body) => (/<p class="sub">([\s\S]*?)<\/p>/.exec(body || '')?.[1] || '').replace(/<span class="flag">[^<]*<\/span>/g, '').replace(/<[^>]+>/g, '').replace(/"/g, '&quot;').trim();
+function head(cur, extraCss = '', body = '') {
   const f = FILE[cur];
   const title = cur === 'home' ? 'Ecoshell | Eggshell-derived materials for plastic reduction' : `${P[cur].t} | Ecoshell`;
-  const desc = DESCRIPTIONS[cur] || `${P[cur].t}: Ecoshell eggshell-derived materials for plastic reduction.`;
+  const desc = DESCRIPTIONS[cur] || subOf(body) || `${P[cur].t}: Ecoshell eggshell-derived materials for plastic reduction.`;
   const fav = (n) => asset(f, 'assets/img/favicon/' + n) + '?v=2';
   return `<!doctype html>
 <html lang="en">
@@ -159,6 +166,16 @@ function head(cur, extraCss = '') {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${title.replace('&', '&amp;')}</title>
 <meta name="description" content="${desc.replace('&', '&amp;')}">
+<link rel="canonical" href="${pageUrl(cur)}">${NOINDEX.has(cur) ? '\n<meta name="robots" content="noindex">' : ''}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ecoshell">
+<meta property="og:title" content="${title.replace('&', '&amp;')}">
+<meta property="og:description" content="${desc.replace('&', '&amp;')}">
+<meta property="og:url" content="${pageUrl(cur)}">
+<meta property="og:image" content="${SITE_URL}/assets/img/social-card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&family=Source+Sans+3:wght@300;400;600&display=swap">
@@ -229,15 +246,17 @@ function write(file, html) {
   mkdirSync(dirname(p), {recursive: true});
   writeFileSync(p, html);
 }
-const SCRIPT = (f) => `<script src="${asset(f, 'assets/js/site.js')}"></script>`;
+const BEACON = ANALYTICS_TOKEN ? `\n<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "${ANALYTICS_TOKEN}"}'></script>` : '';
+const SCRIPT = (f) => `<script src="${asset(f, 'assets/js/site.js')}"></script>${BEACON}`;
 
 for (const id of Object.keys(P)) {
   if (id === 'portal') continue;
   const f = FILE[id];
-  const html = `${head(id)}
+  const body = P[id].r();
+  const html = `${head(id, '', body)}
 <body class="es">
 ${DEFS}
-${shell(id, P[id].r())}
+${shell(id, body)}
 ${SCRIPT(f)}
 </body>
 </html>
@@ -267,6 +286,21 @@ for (const [old, id] of Object.entries(MOVED)) {
   const to = href(old, FILE[id]);
   write(old, `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Moved | Ecoshell</title><meta http-equiv="refresh" content="0; url=${to}"><link rel="canonical" href="${to}"></head><body><p>This page has moved to <a href="${to}">${P[id].t}</a>.</p></body></html>\n`);
 }
+
+// Search engines: sitemap of public pages and robots rules.
+const today = new Date().toISOString().slice(0, 10);
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${Object.keys(P).filter((id) => !NOINDEX.has(id)).map((id) => `  <url><loc>${pageUrl(id)}</loc><lastmod>${today}</lastmod></url>`).join('\n')}
+</urlset>
+`);
+write('robots.txt', `User-agent: *
+Disallow: /portal.html
+Disallow: /admin.html
+Disallow: /api/
+
+Sitemap: ${SITE_URL}/sitemap.xml
+`);
 
 // Stylesheet and search index.
 write('assets/css/site.css', '/* Generated from site-src/site.css by site-src/build.mjs. Edit the source, not this file. */\n' + scopeCss(read('site.css'), '.es'));
