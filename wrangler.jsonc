@@ -14,6 +14,15 @@
     // Resend's test sender until ecoshell.eco is verified in Resend; then e.g. "Ecoshell website <website@ecoshell.eco>".
     "EMAIL_FROM": "Ecoshell website <onboarding@resend.dev>"
   },
+  // Settings for branch previews (`wrangler preview`, used by Cloudflare's PR builds).
+  // Previews use the same Supabase project and inquiry address as the live site, so forms work there.
+  "previews": {
+    "vars": {
+      "SUPABASE_URL": "https://bogzsjzqdewbsgglqvpr.supabase.co",
+      "ENQUIRY_EMAIL_TO": "kyle@ecoshell.eco",
+      "EMAIL_FROM": "Ecoshell website <onboarding@resend.dev>"
+    }
+  },
   // RESEND_API_KEY is a Worker secret, set in the dashboard like SUPABASE_SERVICE_ROLE_KEY.
   // SUPABASE_SERVICE_ROLE_KEY is a Worker secret, set in the dashboard under
   // Settings > Variables and Secrets (or with `wrangler secret put`).

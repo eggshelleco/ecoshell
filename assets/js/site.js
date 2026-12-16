@@ -84,23 +84,14 @@
     start();
   }
 
-  // Contact page: inquiry type, from the buttons or ?type= in the link.
-  var typeGroup = document.getElementById('ctype');
-  function setType(t){
-    if(!typeGroup) return;
-    typeGroup.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.type === t ? 'true' : 'false'); });
-    var title = document.getElementById('ctitle');
-    if(title) title.textContent = t + ' inquiry';
-    var form = document.querySelector('#cform form');
-    if(form) form.dataset.context = t + ' inquiry';
-  }
-  if(typeGroup){
-    typeGroup.querySelectorAll('button').forEach(function(b){
-      b.addEventListener('click', function(){ setType(b.dataset.type); });
-    });
-    var wanted = new URLSearchParams(location.search).get('type');
-    var valid = ['General', 'Sales', 'Co-development', 'Press'];
-    setType(valid.indexOf(wanted) >= 0 ? wanted : 'General');
+  // Contact page: one form with a topic dropdown. Links can preselect it with ?type= (older links) or ?topic=.
+  var topic = document.querySelector('#cform select[name="topic"]');
+  if(topic){
+    var q = new URLSearchParams(location.search);
+    var asked = (q.get('topic') || q.get('type') || '').toLowerCase();
+    var map = {sales: 'Sales', samples: 'Sales', technical: 'Technical', 'co-development': 'Partnerships', partnerships: 'Partnerships', press: 'Media', media: 'Media'};
+    var key = map[asked] || asked;
+    if(key) Array.prototype.forEach.call(topic.options, function(o){ if(o.value && o.text.toLowerCase().indexOf(key.toLowerCase()) === 0) topic.value = o.text; });
   }
 
   // Enquiry forms post to the same endpoint as before (/api/enquiries), which files them in the portal pipeline.
@@ -110,7 +101,8 @@
       var status = form.querySelector('.status');
       var btn = form.querySelector('button[type="submit"]');
       var name = (form.elements.name.value || '').trim().split(/\s+/);
-      var details = [form.dataset.context];
+      var picked = form.querySelector('select[name="topic"]');
+      var details = [picked && picked.value ? picked.value : form.dataset.context];
       form.querySelectorAll('select[data-field]').forEach(function(s){ details.push(s.dataset.field + ': ' + s.value); });
       btn.disabled = true;
       fetch('/api/enquiries', {

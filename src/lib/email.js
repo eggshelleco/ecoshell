@@ -31,11 +31,11 @@ export function enquiryEmail(enquiry, {reference, adminUrl}) {
   const name = [enquiry.first_name, enquiry.last_name].filter(Boolean).join(' ');
   const rows = [
     ['Name', name], ['Company', enquiry.company], ['Email', enquiry.email], ['Country', enquiry.country],
-    ['Form', enquiry.application], ['Reference', reference]
+    ['Topic', enquiry.application], ['Reference', reference]
   ].filter(([, v]) => v);
   const kind = String(enquiry.application || '').split(' | ')[0] || 'Website inquiry';
   return {
-    subject: `${kind}: ${enquiry.company}${name ? ` (${name})` : ''}`,
+    subject: `Website inquiry · ${kind}: ${enquiry.company}${name ? ` (${name})` : ''}`,
     replyTo: enquiry.email,
     text: rows.map(([k, v]) => `${k}: ${v}`).join('\n') + `\n\n${enquiry.message}\n\nOpen in admin: ${adminUrl}`,
     html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#10201A">` +

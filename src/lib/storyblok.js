@@ -5,6 +5,7 @@ import {renderArticle, articleTitle} from './article.js';
 import {renderJob, jobTitle} from './job.js';
 import {renderPage} from './frame.js';
 import DEFAULTS from './site-defaults.json';
+import {launchClean} from '../../site-src/launch.mjs';
 
 // Content pages come from Storyblok. For a path, the Worker looks up the story with that slug
 // ("/" is "home", "/products/" is the products folder's start page) and the Site settings story
@@ -117,6 +118,9 @@ const HTML = (html, status, draft, source) => new Response(html, {status, header
   'x-content-source': source
 }});
 
+// Published pages hide [placeholders] and {review flags}; the Visual Editor preview keeps them.
+const publicHtml = (html, draft) => (draft || !/class="(?:ph|flag)"|\[/.test(html) ? html : launchClean(html));
+
 export async function sitePage(request, env, slug) {
   const url = new URL(request.url);
   const page = await env.ASSETS.fetch(request);
@@ -157,11 +161,11 @@ export async function sitePage(request, env, slug) {
         c.component === 'article' || needsArticles(c.body) ? fetchArticles(token, draft) : [],
         needsJobs(c.body) ? fetchJobs(token, draft) : []
       ]);
-      return HTML(render(story, settings, url.pathname, draft, {articles, jobs}), 200, draft, draft ? 'storyblok draft' : 'storyblok');
+      return HTML(publicHtml(render(story, settings, url.pathname, draft, {articles, jobs}), draft), 200, draft, draft ? 'storyblok draft' : 'storyblok');
     }
     if (isStatic) return tagged(page, 'static; story not found');
     const missing = await fetchStory('not-found', token, draft);
-    if (usable(missing)) return HTML(render(missing, settings, url.pathname, draft), 404, draft, 'storyblok not-found');
+    if (usable(missing)) return HTML(publicHtml(render(missing, settings, url.pathname, draft), draft), 404, draft, 'storyblok not-found');
   } catch (error) {
     if (isStatic) return tagged(page, `static; ${error.message}`.slice(0, 200));
   }
