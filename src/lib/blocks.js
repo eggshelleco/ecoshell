@@ -229,12 +229,15 @@ R.inquiry_form = (b) => {
   return section(b, `<div class="wrap gate"><div>${form(b)}</div><div class="side">${str(b.side_note) ? `<div class="note-box">${fmt(b.side_note)}</div>` : ''}</div></div>`);
 };
 
+// One contact form for the whole site: a required topic picks who it is for, and every message goes to
+// the one inquiry address (ENQUIRY_EMAIL_TO) with the topic first in the subject. Keep in step with site-src/content.js.
+export const CONTACT_TOPICS = ['Sales & samples', 'Technical / product questions', 'Partnerships & co-development', 'Media & press', 'Other'];
+
 R.contact_form = (b) => {
-  const types = lines(b.types);
-  const first = types[0] || 'General';
   const selects = list(b.selects).filter((s) => str(s.label)).map((s) =>
     `<label>${fmt(s.label)}<select data-field="${attr(s.label)}">${lines(s.options).map((o) => `<option>${esc(o)}</option>`).join('')}</select></label>`).join('');
-  const f = `<form class="form" data-enquiry data-context="${attr(first)} inquiry"><h3><span id="ctitle">${esc(first)} inquiry</span></h3>` +
+  const f = `<form class="form" data-enquiry data-context="Website inquiry"><h3>${fmt(b.form_title || 'Send us a message')}</h3>` +
+    `<label>What would you like to talk about?<select name="topic" required><option value="" selected disabled>Choose a topic</option>${CONTACT_TOPICS.map((t) => `<option>${esc(t)}</option>`).join('')}</select></label>` +
     '<div class="row"><label>Name<input name="name" autocomplete="name" placeholder="Full name"></label><label>Company<input name="company" autocomplete="organization" placeholder="Company" required></label></div>' +
     '<div class="row"><label>Work email<input type="email" name="email" autocomplete="email" placeholder="name@company.com" required></label><label>Country<input name="country" autocomplete="country-name" placeholder="Country"></label></div>' +
     (selects ? `<div class="row">${selects}</div>` : '') +
@@ -242,8 +245,7 @@ R.contact_form = (b) => {
   const contacts = list(b.contacts).filter((c) => str(c.term)).map((c) => `<div><dt>${fmt(c.term)}</dt><dd>${fmt(c.text)}</dd></div>`).join('');
   // Without direct contacts the form gets the row to itself, at a readable width.
   const side = contacts ? `<div class="side"><span class="eyebrow">${fmt(b.contacts_eyebrow || 'Direct contacts')}</span><dl class="list">${contacts}</dl></div>` : '';
-  return section(b, `<div class="wrap gate"${side ? '' : ' style="grid-template-columns:minmax(0,760px)"'}><div><div class="seg" id="ctype" role="group" aria-label="Inquiry type">${types.map((t) => `<button type="button" aria-pressed="false" data-type="${attr(t)}">${esc(t)}</button>`).join('')}</div>` +
-    `<div style="margin-top:18px" id="cform">${f}</div></div>${side}</div>`);
+  return section(b, `<div class="wrap gate"${side ? '' : ' style="grid-template-columns:minmax(0,760px)"'}><div><div id="cform">${f}</div></div>${side}</div>`);
 };
 
 // ---------- news ----------

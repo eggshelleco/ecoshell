@@ -215,6 +215,17 @@ function cleanClaims(root) {
 // after its link rewrite; launchClean runs it too, for Storyblok pages).
 // Side panels left with only their label, and in-page links whose target is gone.
 function cleanLeftovers(root) {
+  // One contact form (Contact page): every other inquiry form becomes a button to it, topic preselected.
+  for (const f of walk(root)) {
+    if (!f.parent || f.tag !== 'form' || !/\sdata-enquiry\b/.test(f.attrs || '')) continue;
+    let p = f.parent; while (p && p.tag !== '#root' && idOf(p) !== 'cform') p = p.parent;
+    if (p && p.tag !== '#root') continue;
+    const ctx = /data-context="([^"]*)"/.exec(f.attrs)?.[1] || '';
+    const topic = /collaborat|partner/i.test(ctx) ? 'partnerships' : 'sales';
+    const title = elKids(f).find((k) => k.tag === 'h3');
+    f.tag = 'div'; f.open = '<div class="form">'; f.attrs = ' class="form"';
+    f.kids = [{text: `${title ? serialize(title) : '<h3>Talk to us</h3>'}<p style="margin:8px 0 18px;color:var(--muted)">Send us a message and the right person will get back to you.</p><div><a class="btn btn--primary" href="/contact.html?topic=${topic}">Contact us</a></div>`}];
+  }
   for (const n of walk(root)) {
     if (!n.parent) continue;
     if (n.tag === 'a' && /SDS|TDS/.test(textOf(n))) { remove(n); continue; }

@@ -203,7 +203,7 @@ P.responsibility={t:'Corporate responsibility',url:'company/responsibility',sec:
 }};
 P.contact={t:'Contact',url:'contact',sec:'contact',r:function(){
   var h=hero({crumbs:[['Home','home'],['Contact']],eyebrow:'Contact',title:'Talk to Ecoshell',sub:'Choose the type of inquiry so it reaches the right person.',img:'pellets'});
-  h+='<section class="sec"><div class="wrap gate"><div><div class="seg" id="ctype" role="group" aria-label="Inquiry type">'+['General','Sales','Co-development','Press'].map(function(t){return '<button type="button" aria-pressed="false" data-type="'+t+'">'+t+'</button>'}).join('')+'</div><div style="margin-top:18px" id="cform">'+form('<span id="ctitle">General inquiry</span>',['<div class="row">'+sel('Role',['Procurement','Sustainability','Engineering','Marketing','Press','Other'])+sel('Polymer (if relevant)',['Not sure','PP','HDPE','Other'])+'</div>'],'Send')+'</div></div></div></section>';
+  h+='<section class="sec"><div class="wrap gate"><div><div id="cform">'+form('Send us a message',['<label>What would you like to talk about?<select name="topic" required><option value="" selected disabled>Choose a topic</option>'+["Sales & samples", "Technical / product questions", "Partnerships & co-development", "Media & press", "Other"].map(function(t){return '<option>'+t.replace('&','&amp;')+'</option>'}).join('')+'</select></label>','<div class="row">'+sel('Role',['Procurement','Sustainability','Engineering','Marketing','Press','Other'])+sel('Polymer (if relevant)',['Not sure','PP','HDPE','Other'])+'</div>'],'Send')+'</div></div></div></section>';
   return h;
 }};
 P.resources={t:'Insights & Resources',url:'resources',sec:'resources',r:function(){
