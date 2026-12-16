@@ -119,7 +119,7 @@ const HTML = (html, status, draft, source) => new Response(html, {status, header
 }});
 
 // Published pages hide [placeholders] and {review flags}; the Visual Editor preview keeps them.
-const publicHtml = (html, draft) => (draft || !/class="(?:ph|flag)"|\[/.test(html) ? html : launchClean(html));
+const publicHtml = (html, draft) => (draft ? html : launchClean(html));
 
 export async function sitePage(request, env, slug) {
   const url = new URL(request.url);
