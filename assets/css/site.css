@@ -408,6 +408,7 @@
   .es .g4,.es .g3{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;gap:12px;margin-inline:-16px;padding-inline:16px;padding-bottom:6px;scrollbar-width:none}
   .es .g4::-webkit-scrollbar,.es .g3::-webkit-scrollbar{display:none}
   .es .g4>*,.es .g3>*{flex:0 0 78%;scroll-snap-align:start}
+  .es .wrap.g4,.es .wrap.g3{margin-inline:0}
   .es .g4>.badge,.es .g4>.stat{flex-basis:46%}
   .es .card{padding:20px 18px}
   .es .card h3{font-size:19px}

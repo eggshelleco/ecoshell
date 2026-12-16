@@ -409,6 +409,7 @@ td .ph{white-space:nowrap}
   .g4,.g3{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;gap:12px;margin-inline:-16px;padding-inline:16px;padding-bottom:6px;scrollbar-width:none}
   .g4::-webkit-scrollbar,.g3::-webkit-scrollbar{display:none}
   .g4>*,.g3>*{flex:0 0 78%;scroll-snap-align:start}
+  .wrap.g4,.wrap.g3{margin-inline:0}
   .g4>.badge,.g4>.stat{flex-basis:46%}
   .card{padding:20px 18px}
   .card h3{font-size:19px}

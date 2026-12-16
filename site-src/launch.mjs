@@ -164,6 +164,8 @@ export function launchClean(html) {
   html = html.replace(/<span class="ph">([^<]*)<\/span>/g, '$1');
   const root = parse(html);
   cleanPending(root);
+  // Buttons and links with nowhere to go (e.g. "Buy retail", LinkedIn with no profile set).
+  for (const n of walk(root)) if (n.parent && n.tag === 'a' && !/\s(href|data-go|data-[a-z-]+)=/.test(n.attrs || '')) remove(n);
   cleanNotes(root);
   for (const n of walk(root)) if (n.parent && (/\sdata-draft\b/.test(n.attrs) || (n.tag === 'span' && has(n, 'flag')))) remove(n);
   cleanTables(root);
