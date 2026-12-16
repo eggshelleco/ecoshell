@@ -11,8 +11,8 @@ import {launchClean} from './launch.mjs';
 
 // Public builds hide draft placeholders; SHOW_DRAFTS=1 keeps them for copy review.
 const SHOW_DRAFTS = process.env.SHOW_DRAFTS === '1';
-// Public address used for canonical links, link previews and the sitemap. Change when the custom domain is live.
-const SITE_URL = 'https://ecoshell.kyle-a-newell.workers.dev';
+// Public address used for canonical links, link previews and the sitemap.
+const SITE_URL = 'https://ecoshell.eco';
 // Cloudflare Web Analytics token (Cloudflare dashboard > Analytics & Logs > Web Analytics). Empty = no beacon.
 const ANALYTICS_TOKEN = '';
 const NOINDEX = new Set(['portal']);

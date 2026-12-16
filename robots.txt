@@ -3,4 +3,4 @@ Disallow: /portal.html
 Disallow: /admin.html
 Disallow: /api/
 
-Sitemap: https://ecoshell.kyle-a-newell.workers.dev/sitemap.xml
+Sitemap: https://ecoshell.eco/sitemap.xml
