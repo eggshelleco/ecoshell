@@ -195,8 +195,10 @@ R.badges = (b) => section(b, `<div class="wrap">${secHead(b)}<div class="grid g4
 R.industries = (b) => section(b, `<div class="wrap">${secHead(b)}<div class="ind">${list(b.items).map((x) => `<div><h3>${fmt(x.term)}</h3><p>${fmt(x.text)}</p></div>`).join('')}</div></div>`);
 
 // Uploaded logos scroll in the strip; the dashed name boxes are placeholders until there are logos.
-R.logos = (b) => {
+// On the public site the strip stays hidden until at least one logo is uploaded.
+R.logos = (b, data = {}) => {
   const logos = list(b.logos).filter((a) => a?.filename);
+  if (!logos.length && !data.draft) return '';
   const spans = logos.length
     ? logos.map((a) => `<div class="logo"><img src="${attr(assetUrl(a, 400))}" alt="${attr(a.alt || a.title || a.name)}" loading="lazy"></div>`).join('')
     : lines(b.items).map((x) => `<span>${fmt(x)}</span>`).join('');
@@ -206,7 +208,7 @@ R.logos = (b) => {
 R.definition_list = (b) => section(b, `<div class="wrap">${secHead(b)}${dlist(b.items)}${str(b.footer) ? `<p style="margin-top:24px;color:var(--muted)">${fmt(b.footer)}</p>` : ''}</div>`);
 
 R.people = (b) => section(b, gridWrap(b, 'grid g3" style="gap:32px', list(b.items).filter((p) => str(p.name)).map((p) =>
-  `<div class="person"><img src="${attr(assetUrl(p.photo, 900))}" alt="${attr(p.name)}"><span class="role">${fmt(p.role)}</span><h3>${fmt(p.name)}</h3><p>${fmt(p.bio)}</p><div style="display:flex;gap:16px"><a class="arrow"${href(p.linkedin)}>LinkedIn</a></div></div>`).join('')));
+  `<div class="person">${assetUrl(p.photo) ? `<img src="${attr(assetUrl(p.photo, 900))}" alt="${attr(p.name)}">` : ''}<span class="role">${fmt(p.role)}</span><h3>${fmt(p.name)}</h3><p>${fmt(p.bio)}</p><div style="display:flex;gap:16px"><a class="arrow"${href(p.linkedin)}>LinkedIn</a></div></div>`).join('')));
 
 R.downloads = (b) => section(b, gridWrap(b, 'grid g3" style="gap:32px', list(b.groups).map((g) =>
   `<div class="side"><span class="eyebrow">${fmt(g.eyebrow)}</span>${list(g.items).filter((d) => str(d.title)).map((d) =>

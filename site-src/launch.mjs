@@ -6,6 +6,7 @@
 // - table columns where every cell is a placeholder, then rows that still hold one
 // - paragraphs, list items, badges, stats and dl rows whose text is only a placeholder
 // - " · [version]" style suffixes inside text
+// - cards that still hold a placeholder, and notes to the team (INTERNAL)
 // - containers and sections left empty by the above, and in-page links to removed sections
 // A placeholder is text in [square brackets] or a <span class="ph">.
 
@@ -90,12 +91,21 @@ function cleanBlocks(root) {
     if (n.tag === 'div' && has(n.parent, 'readout') && hasPh(n)) { remove(n); continue; }
     if (has(n, 'badge') || has(n, 'stat')) { if (hasPh(n)) remove(n); continue; }
     if (n.tag === 'small' && onlyPh(n)) { remove(n); continue; }
+    // Example cards (with a picture) that still hold a placeholder are stand-ins: drop them whole.
+    if (has(n, 'card') && hasPh(n) && walk(n).some((k) => k.tag === 'img')) { remove(n); continue; }
     if (UNIT(n) && onlyPh(n)) remove(n);
   }
   // Placeholders left inside real sentences: drop the bracket and a separator in front of it.
   for (const n of walk(root)) {
     for (const k of [...n.kids]) if (isPh(k)) remove(k);
-    for (const k of n.kids) if (k.text !== undefined && !RAW.has(n.tag)) k.text = k.text.replace(/\s*[·,]?\s*\[[^\]<]{0,120}\]/g, '');
+    let cut = false;
+    for (const k of n.kids) if (k.text !== undefined && !RAW.has(n.tag)) {
+      // " · [version]" style suffixes go; any other sentence still holding a placeholder goes whole.
+      const t = k.text.replace(/\s*[·,]\s*\[[^\]<]{0,120}\]/g, '').replace(/[^.!?\n]*\[[^\]<]{0,120}\][^.!?\n]*(?:[.!?]|$)\s*/g, '');
+      if (t !== k.text) { k.text = t; cut = true; }
+    }
+    // A paragraph or list item that held nothing but those sentences goes too.
+    if (cut && n.parent && ['p', 'li', 'h3', 'h4', 'small'].includes(n.tag) && !/[A-Za-z0-9]/.test(textOf(n))) remove(n);
   }
 }
 
@@ -109,6 +119,12 @@ function cleanEmpty(root) {
       const container = CONTAINERS.some((c) => has(n, c)) || ['ul', 'ol', 'dl', 'tbody'].includes(n.tag);
       if (container && !elKids(n).length) { remove(n); changed = true; continue; }
       if (has(n, 'card') && !textOf(n).trim()) { remove(n); changed = true; continue; }
+      if (n.tag === 'section') {
+        // A section left with only its heading (and maybe a lone link) has nothing to show.
+        const head = walk(n).filter((k) => has(k, 'sec-head') || has(k, 'eyebrow') || /^h[12]$/.test(k.tag) || (k.tag === 'a' && (has(k, 'arrow') || has(k, 'btn'))));
+        const rest = head.reduce((t, k) => t.replace(textOf(k), ''), textOf(n));
+        if (head.length && !/[A-Za-z0-9]{2,}/.test(rest) && !walk(n).some((k) => ['img', 'video', 'form', 'table', 'input'].includes(k.tag))) { remove(n); changed = true; continue; }
+      }
       if (n.tag === 'section' && has(n, 'sec')) {
         // A section that is now only its heading block has nothing to show.
         const wrap = elKids(n).find((k) => has(k, 'wrap'));
@@ -127,8 +143,28 @@ function dropDeadAnchors(root) {
   }
 }
 
+// Notes to the team that were written into the copy. The paragraph or note box holding one is dropped.
+const INTERNAL = /Process steps to confirm|to be supplied|appear with permission|appear only with each client|Figures shown are placeholders|copy is limited to protecting the article|need test data before publishing|Each badge links to the certificate|Show only credentials that apply|claims must name the standard/i;
+const NOTE = (n) => ['p', 'small'].includes(n.tag) || has(n, 'note-box');
+
+function cleanNotes(root) {
+  for (const n of walk(root)) if (n.parent && NOTE(n) && INTERNAL.test(textOf(n))) remove(n);
+}
+
+// Chip groups drawn dashed are "not yet" items (e.g. applications pending EPA registration).
+function cleanPending(root) {
+  for (const n of walk(root)) {
+    if (!n.parent || !has(n, 'chips') || !elKids(n).length) continue;
+    if (elKids(n).every((k) => /border-style:\s*dashed/.test(k.attrs || ''))) remove(has(n.parent, 'wrap') ? n : n.parent);
+  }
+}
+
 export function launchClean(html) {
+  // Inline placeholder spans become plain [text] so sentence-level clean-up sees them.
+  html = html.replace(/<span class="ph">([^<]*)<\/span>/g, '$1');
   const root = parse(html);
+  cleanPending(root);
+  cleanNotes(root);
   for (const n of walk(root)) if (n.parent && (/\sdata-draft\b/.test(n.attrs) || (n.tag === 'span' && has(n, 'flag')))) remove(n);
   cleanTables(root);
   cleanBlocks(root);
