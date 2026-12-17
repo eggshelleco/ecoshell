@@ -10,7 +10,7 @@
   "vars": {
     "SUPABASE_URL": "https://bogzsjzqdewbsgglqvpr.supabase.co",
     // Website inquiries are emailed here through Resend (comma-separate several addresses).
-    "ENQUIRY_EMAIL_TO": "kyle@ecoshell.eco",
+    "ENQUIRY_EMAIL_TO": "info@ecoshell.eco",
     // Resend's test sender until ecoshell.eco is verified in Resend; then e.g. "Ecoshell website <website@ecoshell.eco>".
     "EMAIL_FROM": "Ecoshell website <onboarding@resend.dev>"
   },
@@ -19,7 +19,7 @@
   "previews": {
     "vars": {
       "SUPABASE_URL": "https://bogzsjzqdewbsgglqvpr.supabase.co",
-      "ENQUIRY_EMAIL_TO": "kyle@ecoshell.eco",
+      "ENQUIRY_EMAIL_TO": "info@ecoshell.eco",
       "EMAIL_FROM": "Ecoshell website <onboarding@resend.dev>"
     }
   },
