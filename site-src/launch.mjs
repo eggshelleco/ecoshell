@@ -162,7 +162,9 @@ function cleanPending(root) {
 // Pages kept off the public site until their content and claims are ready (Kyle, 2026-12-16):
 // antibacterial and compostable platforms (no EPA registration / certificate yet) and the thin
 // company pages. Links to them are removed and the Worker answers them with the not-found page.
-export const HIDDEN_PAGE = /(^|\/)(antibacterial(-custom)?|shield|compostable|bioflex|bioform|bioshape|team|careers|collaboration|responsibility)(\.html)?\/?([?#].*)?$|(^|\/)careers\/[^?#]/;
+export const HIDDEN_PAGE = /(^|\/)(antibacterial(-custom)?|shield|compostable|bioflex|bioform|bioshape|team|careers|collaboration|responsibility|resources|insights)(\.html)?\/?([?#].*)?$|(^|\/)(careers|insights-resources|news)(\/|$)/;
+// Pages that still work at their address but get no links yet: the client portal is not ready (Kyle, 2026-12-16).
+const HIDDEN_LINK = /(^|\/)portal(\.html)?\/?([?#].*)?$/;
 // Claims without data behind them yet.
 const UNPROVEN = /Stable cost against virgin resin|lower fees|SDS available|Safety data|antibacterial|compostable/i;
 const hrefOf = (n) => /\shref="([^"]*)"/.exec(n.attrs || '')?.[1];
@@ -174,7 +176,8 @@ function cleanHidden(root) {
   for (const a of all) {
     if (!a.parent || a.tag !== 'a') continue;
     const h = hrefOf(a);
-    if (!h || /^(https?:|mailto:|tel:)/.test(h) && !/ecoshell\.eco/.test(h) || !HIDDEN_PAGE.test(h.replace(/^https?:\/\/[^/]+/, ''))) continue;
+    const path = (h || '').replace(/^https?:\/\/[^/]+/, '');
+    if (!h || /^(https?:|mailto:|tel:)/.test(h) && !/ecoshell\.eco/.test(h) || !(HIDDEN_PAGE.test(path) || HIDDEN_LINK.test(path))) continue;
     // Remove the whole item that the link stands for.
     let item = a;
     for (let p = a; p && p.tag !== '#root'; p = p.parent) {
@@ -190,6 +193,15 @@ function cleanHidden(root) {
       if (dots.length) remove(dots[dots.length - 1]);
     }
     if (item.parent) remove(item);
+  }
+  // Rail panels and phone-menu sections left with no links: drop them and the button that opens them.
+  for (const n of walk(root)) {
+    if (!n.parent) continue;
+    const pane = has(n, 'pane') && /data-pane="([^"]*)"/.exec(n.attrs || '')?.[1];
+    if (pane && !walk(n).some((k) => k.tag === 'a')) {
+      for (const b of walk(root)) if (b.parent && b.tag === 'button' && new RegExp(`data-panel="${pane}"`).test(b.attrs || '')) remove(b);
+      remove(n);
+    } else if (has(n, 'mm-sec') && !walk(n).some((k) => k.tag === 'a')) remove(n);
   }
   // Menu headings left with no links under them.
   for (const n of walk(root)) {
